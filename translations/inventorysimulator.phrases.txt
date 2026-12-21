@@ -123,4 +123,18 @@
         "pt"            "Seu grafite ficou sem cargas e foi removido."
         "chi"           "您的涂鸦已用完并被移除。"
     }
+
+    "LoadoutSwapHint"
+    {
+        "en"            "Your loadout has another weapon for this slot. Hold reload and press use, or type !alt, to switch."
+        "pt"            "Seu equipamento tem outra arma para este espaço. Segure recarregar e pressione usar, ou digite !alt, para trocar."
+        "chi"           "您的装备配置中此栏位还有另一把武器。按住换弹键并按使用键，或输入 !alt 进行切换。"
+    }
+
+    "LoadoutSwapUnavailable"
+    {
+        "en"            "You have no weapon bought this round to swap."
+        "pt"            "Você não tem nenhuma arma comprada nesta rodada para trocar."
+        "chi"           "您没有本回合购买的可切换武器。"
+    }
 }

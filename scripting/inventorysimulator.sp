@@ -107,6 +107,11 @@ public Action OnPlayerRunCmd(
     bool usePressed = (buttons & IN_USE) != 0
         && (g_PlayerStates[client].sprayLastButtons & IN_USE) == 0;
     g_PlayerStates[client].sprayLastButtons = buttons;
+    if (usePressed && (buttons & IN_RELOAD) != 0)
+    {
+        Loadout_RequestSwap(client);
+        return Plugin_Continue;
+    }
     if (usePressed
         && g_CvarSprayEnabled.BoolValue
         && g_CvarSprayOnUse.BoolValue)

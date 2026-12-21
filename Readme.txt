@@ -60,3 +60,6 @@ sm_wslogin
 
 sm_spray
     Applies the player's equipped graffiti spray to the aimed surface.
+
+sm_alt
+    Swaps a weapon bought this round for the other loadout weapon of its slot.
