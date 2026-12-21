@@ -25,6 +25,7 @@ PlayerState g_PlayerStates[MAXPLAYERS + 1];
 #include "inventorysimulator/inventorystore.sp"
 #include "inventorysimulator/nativeitems.sp"
 #include "inventorysimulator/gamehooks.sp"
+#include "inventorysimulator/loadout.sp"
 #include "inventorysimulator/refresh.sp"
 #include "inventorysimulator/spraymodels.sp"
 #include "inventorysimulator/sprays.sp"
@@ -53,6 +54,7 @@ public void OnPluginStart()
     InventoryStore_Initialize();
     NativeItems_Initialize();
     GameHooks_Initialize();
+    Loadout_Initialize();
     Commands_Initialize();
     GameEvents_Initialize();
     Sprays_Initialize();
@@ -117,6 +119,7 @@ public Action OnPlayerRunCmd(
 public void OnClientConnected(int client)
 {
     g_PlayerStates[client].Reset();
+    Loadout_ResetClient(client);
 }
 
 public void OnClientAuthorized(int client, const char[] auth)

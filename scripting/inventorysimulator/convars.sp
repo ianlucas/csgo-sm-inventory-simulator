@@ -21,6 +21,7 @@ ConVar g_CvarPublicApiSprayConsume;
 ConVar g_CvarPublicApiStatTrak;
 ConVar g_CvarStatTrakIgnoreBots;
 ConVar g_CvarFallbackTeam;
+ConVar g_CvarLoadoutEnabled;
 ConVar g_CvarMinModels;
 ConVar g_CvarDebug;
 
@@ -178,6 +179,16 @@ void ConVars_Initialize()
         true,
         1.0
     );
+    g_CvarLoadoutEnabled = CreateConVar(
+        "invsim_loadout_enabled",
+        "1",
+        "Give players the weapons of their equipped loadout instead of their game loadout.",
+        FCVAR_NONE,
+        true,
+        0.0,
+        true,
+        1.0
+    );
     g_CvarMinModels = CreateConVar(
         "invsim_minmodels",
         "0",
@@ -208,6 +219,7 @@ void ConVars_Initialize()
     HookConVarChange(g_CvarUrl, ConVars_OnUrlChanged);
     HookConVarChange(g_CvarApiKey, ConVars_OnApiSuspensionConVarChanged);
     HookConVarChange(g_CvarSprayEnabled, ConVars_OnSprayEnabledChanged);
+    HookConVarChange(g_CvarLoadoutEnabled, ConVars_OnLoadoutEnabledChanged);
     HookConVarChange(
         g_CvarPublicApiSprayConsume,
         ConVars_OnApiSuspensionConVarChanged
@@ -231,6 +243,23 @@ public void ConVars_OnSprayEnabledChanged(
     else
     {
         Sprays_RemoveAll();
+    }
+}
+
+public void ConVars_OnLoadoutEnabledChanged(
+    ConVar convar,
+    const char[] oldValue,
+    const char[] newValue
+)
+{
+    for (int client = 1; client <= MaxClients; client++)
+    {
+        if (IsClientInGame(client) && !IsFakeClient(client))
+        {
+            NativeItems_SendInventoryUpdateEvent(
+                g_PlayerStates[client].inventoryAddress
+            );
+        }
     }
 }
 
