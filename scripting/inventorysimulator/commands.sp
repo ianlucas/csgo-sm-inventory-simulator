@@ -20,6 +20,24 @@ void Commands_Initialize()
         Commands_OnSpray,
         "Applies the equipped graffiti spray to the aimed surface."
     );
+    RegConsoleCmd(
+        "sm_alt",
+        Commands_OnAlt,
+        "Swaps a weapon bought this round for the other loadout weapon of its slot."
+    );
+}
+
+public Action Commands_OnAlt(int client, int arguments)
+{
+    if (client < 1 || !IsClientInGame(client) || IsFakeClient(client))
+    {
+        return Plugin_Handled;
+    }
+    if (!Loadout_Swap(client))
+    {
+        InventorySimulator_PrintSimple(client, "LoadoutSwapUnavailable");
+    }
+    return Plugin_Handled;
 }
 
 public Action Commands_OnSpray(int client, int arguments)
