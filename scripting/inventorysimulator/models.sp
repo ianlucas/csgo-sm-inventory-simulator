@@ -93,6 +93,16 @@ enum struct InventoryItem
     }
 }
 
+// A weapon of the player's equipped loadout. Inventory Simulator places it
+// in a CS2 loadout slot; its CS:GO loadout slot is read from the item
+// schema the first time it is needed.
+enum struct LoadoutEntry
+{
+    int cs2Slot;
+    int def;
+    int slot;
+}
+
 enum struct CachedItemView
 {
     Address address;

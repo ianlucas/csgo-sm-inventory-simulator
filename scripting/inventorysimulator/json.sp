@@ -317,12 +317,146 @@ bool Json_ParseEquippedProperty(
             errorLength
         );
     }
+    if (StrEqual(property, "loadout"))
+    {
+        return Json_ParseLoadout(
+            json,
+            cursor,
+            inventory,
+            validateItemDefinitions,
+            error,
+            errorLength
+        );
+    }
     if (!Json_SkipValue(json, cursor))
     {
         Format(error, errorLength, "Invalid value for \"%s\"", property);
         return false;
     }
     return true;
+}
+
+// "loadout": { "<team>": { "<CS2 loadout slot>": <definition index> } }
+bool Json_ParseLoadout(
+    const char[] json,
+    int &cursor,
+    PlayerInventory inventory,
+    bool validateItemDefinitions,
+    char[] error,
+    int errorLength
+)
+{
+    Json_SkipWhitespace(json, cursor);
+    if (Json_ConsumeLiteral(json, cursor, "null"))
+    {
+        return true;
+    }
+    if (!Json_Consume(json, cursor, '{'))
+    {
+        Format(error, errorLength, "Expected loadout object at byte %d", cursor);
+        return false;
+    }
+    if (Json_Consume(json, cursor, '}'))
+    {
+        return true;
+    }
+
+    char key[24];
+    while (json[cursor] != '\0')
+    {
+        int team;
+        if (!Json_ReadString(json, cursor, key, sizeof(key))
+            || !Json_Consume(json, cursor, ':')
+            || !Json_ParseMapKey(key, team))
+        {
+            Format(error, errorLength, "Invalid loadout team at byte %d", cursor);
+            return false;
+        }
+        if (!Json_ParseLoadoutTeam(
+            json,
+            cursor,
+            inventory,
+            team,
+            validateItemDefinitions,
+            error,
+            errorLength
+        ))
+        {
+            return false;
+        }
+        if (Json_Consume(json, cursor, '}'))
+        {
+            return true;
+        }
+        if (!Json_Consume(json, cursor, ','))
+        {
+            Format(error, errorLength, "Expected ',' at byte %d", cursor);
+            return false;
+        }
+    }
+    Format(error, errorLength, "Unterminated loadout object at byte %d", cursor);
+    return false;
+}
+
+bool Json_ParseLoadoutTeam(
+    const char[] json,
+    int &cursor,
+    PlayerInventory inventory,
+    int team,
+    bool validateItemDefinitions,
+    char[] error,
+    int errorLength
+)
+{
+    Json_SkipWhitespace(json, cursor);
+    if (Json_ConsumeLiteral(json, cursor, "null"))
+    {
+        return true;
+    }
+    if (!Json_Consume(json, cursor, '{'))
+    {
+        Format(error, errorLength, "Expected loadout slots at byte %d", cursor);
+        return false;
+    }
+    if (Json_Consume(json, cursor, '}'))
+    {
+        return true;
+    }
+
+    char key[24];
+    char number[24];
+    while (json[cursor] != '\0')
+    {
+        int cs2Slot;
+        if (!Json_ReadString(json, cursor, key, sizeof(key))
+            || !Json_Consume(json, cursor, ':')
+            || !Json_ParseMapKey(key, cs2Slot)
+            || !Json_ReadNumber(json, cursor, number, sizeof(number)))
+        {
+            Format(error, errorLength, "Invalid loadout slot at byte %d", cursor);
+            return false;
+        }
+
+        int def = StringToInt(number);
+        if (def > 0
+            && (!validateItemDefinitions
+                || NativeItems_HasDefinitionByIndex(def)))
+        {
+            inventory.AddLoadoutWeapon(team, cs2Slot, def);
+        }
+
+        if (Json_Consume(json, cursor, '}'))
+        {
+            return true;
+        }
+        if (!Json_Consume(json, cursor, ','))
+        {
+            Format(error, errorLength, "Expected ',' at byte %d", cursor);
+            return false;
+        }
+    }
+    Format(error, errorLength, "Unterminated loadout slots at byte %d", cursor);
+    return false;
 }
 
 bool Json_ParseSingleItem(

@@ -544,8 +544,15 @@ Address NativeItems_GetOrCreate(
 
     Address itemView = g_ItemViewAddresses[client][teamIndex][slot];
 
+    // Loadout weapons without a skin are given as the game's own stock
+    // weapon: normal quality and no item ID.
+    bool isStock = StrContains(item.hash, INVSIM_STOCK_HASH_PREFIX) == 0;
     int quality = 4;
-    if (slot == view_as<int>(Loadout_Melee))
+    if (isStock)
+    {
+        quality = 0;
+    }
+    else if (slot == view_as<int>(Loadout_Melee))
     {
         quality = 3;
     }
@@ -580,6 +587,13 @@ Address NativeItems_GetOrCreate(
         g_ItemViewHashes[client].Remove(cacheKey);
         g_ItemViewStatTrak[client][teamIndex][slot] = -1;
         return Address_Null;
+    }
+
+    if (isStock)
+    {
+        g_ItemViewHashes[client].SetString(cacheKey, item.hash, true);
+        g_ItemViewStatTrak[client][teamIndex][slot] = item.stattrak;
+        return itemView;
     }
 
     int itemIdLow = g_NextGeneratedItemIdLow++;

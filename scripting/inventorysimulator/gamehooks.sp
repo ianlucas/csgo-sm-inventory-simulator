@@ -293,7 +293,7 @@ public MRESReturn GameHooks_OnGetItemInLoadoutPost(
     int def = original == Address_Null
         ? 0
         : NativeItems_GetDefinitionIndexFromView(original);
-    Address custom = GameHooks_SelectItemView(client, team, slot, def);
+    Address custom = GameHooks_SelectLoadoutItemView(client, team, slot, def);
     if (custom == Address_Null)
     {
         return MRES_Ignored;
@@ -309,6 +309,41 @@ void GameHooks_SetForcedDefinition(int client, int definitionIndex)
     {
         g_ForcedDefinitions[client] = definitionIndex;
     }
+}
+
+// Buying, the buy menu commands and the spawn weapons all read the weapon of
+// a loadout slot from CCSPlayerInventory::GetItemInLoadout.
+Address GameHooks_SelectLoadoutItemView(
+    int client,
+    int team,
+    int slot,
+    int definitionIndex
+)
+{
+    int loadoutDef = Loadout_GetDefinitionForSlot(client, team, slot);
+    if (loadoutDef == 0 || loadoutDef == definitionIndex)
+    {
+        return GameHooks_SelectItemView(client, team, slot, definitionIndex);
+    }
+
+    Address custom = GameHooks_SelectItemView(client, team, slot, loadoutDef);
+    if (custom != Address_Null)
+    {
+        return custom;
+    }
+
+    InventoryItem item;
+    item.Reset();
+    item.hasDef = true;
+    item.def = loadoutDef;
+    Format(
+        item.hash,
+        sizeof(item.hash),
+        "%s%d",
+        INVSIM_STOCK_HASH_PREFIX,
+        loadoutDef
+    );
+    return NativeItems_GetOrCreate(client, team, slot, item);
 }
 
 Address GameHooks_SelectItemView(

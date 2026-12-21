@@ -12,6 +12,8 @@
 #define INVENTORY_KEY_COLLECTIBLE "__collectible"
 #define INVENTORY_KEY_MUSIC_KIT "__music_kit"
 #define INVENTORY_KEY_GRAFFITI "__graffiti"
+#define INVENTORY_KEY_T_LOADOUT "__t_loadout"
+#define INVENTORY_KEY_CT_LOADOUT "__ct_loadout"
 
 methodmap PlayerInventory < StringMap
 {
@@ -27,6 +29,14 @@ methodmap PlayerInventory < StringMap
         inventory.SetValue(INVENTORY_KEY_COLLECTIBLE, -1);
         inventory.SetValue(INVENTORY_KEY_MUSIC_KIT, -1);
         inventory.SetValue(INVENTORY_KEY_GRAFFITI, -1);
+        inventory.SetValue(
+            INVENTORY_KEY_T_LOADOUT,
+            new ArrayList(sizeof(LoadoutEntry))
+        );
+        inventory.SetValue(
+            INVENTORY_KEY_CT_LOADOUT,
+            new ArrayList(sizeof(LoadoutEntry))
+        );
         return view_as<PlayerInventory>(inventory);
     }
 
@@ -51,6 +61,8 @@ methodmap PlayerInventory < StringMap
         delete this.Map(INVENTORY_KEY_GLOVES);
         delete this.Map(INVENTORY_KEY_KNIVES);
         delete this.Map(INVENTORY_KEY_T_WEAPONS);
+        delete this.Loadout(INVSIM_TEAM_T);
+        delete this.Loadout(INVSIM_TEAM_CT);
         delete view_as<StringMap>(this);
     }
 
@@ -283,6 +295,109 @@ methodmap PlayerInventory < StringMap
         if (slot == view_as<int>(Loadout_MusicKit))
         {
             return this.GetSingleItem(InventoryItem_MusicKit, item, index);
+        }
+        return false;
+    }
+
+    public ArrayList Loadout(int team)
+    {
+        ArrayList loadout;
+        this.GetValue(
+            team == INVSIM_TEAM_T
+                ? INVENTORY_KEY_T_LOADOUT
+                : INVENTORY_KEY_CT_LOADOUT,
+            loadout
+        );
+        return loadout;
+    }
+
+    public void AddLoadoutWeapon(int team, int cs2Slot, int def)
+    {
+        if (team != INVSIM_TEAM_T && team != INVSIM_TEAM_CT)
+        {
+            return;
+        }
+
+        LoadoutEntry entry;
+        entry.cs2Slot = cs2Slot;
+        entry.def = def;
+        entry.slot = INVSIM_LOADOUT_SLOT_UNRESOLVED;
+
+        // Keep the CS2 loadout order: when two weapons share a CS:GO
+        // loadout slot, the first one is the one the game gives by default.
+        ArrayList loadout = this.Loadout(team);
+        LoadoutEntry other;
+        for (int index = 0; index < loadout.Length; index++)
+        {
+            loadout.GetArray(index, other, sizeof(other));
+            if (other.cs2Slot > cs2Slot)
+            {
+                loadout.ShiftUp(index);
+                loadout.SetArray(index, entry, sizeof(entry));
+                return;
+            }
+        }
+        loadout.PushArray(entry, sizeof(entry));
+    }
+
+    public bool HasLoadout(int team)
+    {
+        ArrayList loadout = this.Loadout(team);
+        return loadout != null && loadout.Length > 0;
+    }
+
+    // Weapons of the loadout that the game would place in a CS:GO loadout
+    // slot, in loadout order. Returns how many were written.
+    public int GetLoadoutDefs(int team, int slot, int[] defs, int maxDefs)
+    {
+        ArrayList loadout = this.Loadout(team);
+        if (loadout == null)
+        {
+            return 0;
+        }
+
+        int count = 0;
+        LoadoutEntry entry;
+        for (int index = 0; index < loadout.Length && count < maxDefs; index++)
+        {
+            loadout.GetArray(index, entry, sizeof(entry));
+            if (entry.slot == INVSIM_LOADOUT_SLOT_UNRESOLVED)
+            {
+                Address definition = NativeItems_GetDefinitionByIndex(
+                    entry.def
+                );
+                entry.slot = NativeItems_GetDefinitionIndex(definition)
+                        == entry.def
+                    ? NativeItems_GetLoadoutSlot(definition)
+                    : view_as<int>(Loadout_Invalid);
+                loadout.SetArray(index, entry, sizeof(entry));
+            }
+            if (entry.slot == slot)
+            {
+                defs[count++] = entry.def;
+            }
+        }
+        return count;
+    }
+
+    public int GetLoadoutDef(int team, int slot)
+    {
+        int defs[1];
+        return this.GetLoadoutDefs(team, slot, defs, sizeof(defs)) > 0
+            ? defs[0]
+            : 0;
+    }
+
+    public bool HasLoadoutDef(int team, int slot, int def)
+    {
+        int defs[INVSIM_LOADOUT_MAX_DEFS_PER_SLOT];
+        int count = this.GetLoadoutDefs(team, slot, defs, sizeof(defs));
+        for (int index = 0; index < count; index++)
+        {
+            if (defs[index] == def)
+            {
+                return true;
+            }
         }
         return false;
     }

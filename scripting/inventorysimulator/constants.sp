@@ -15,6 +15,9 @@
 #define INVSIM_STATTRAK_RATE_LIMIT_CAPACITY 50.0
 #define INVSIM_STATTRAK_RATE_LIMIT_REFILL_INTERVAL 3.6
 #define INVSIM_LOADOUT_SLOT_COUNT 57
+#define INVSIM_LOADOUT_SLOT_UNRESOLVED -2
+#define INVSIM_LOADOUT_MAX_DEFS_PER_SLOT 8
+#define INVSIM_STOCK_HASH_PREFIX "stock:"
 
 #define INVSIM_MINMODELS_MAP 1
 #define INVSIM_MINMODELS_CLASSIC 2
@@ -41,6 +44,7 @@ enum LoadoutSlot
     Loadout_Invalid = -1,
     Loadout_Melee = 0,
     Loadout_C4 = 1,
+    Loadout_FirstWheelWeapon = 2,
     Loadout_FirstWeapon = 0,
     Loadout_LastWeapon = 25,
     Loadout_FirstGrenade = 26,
